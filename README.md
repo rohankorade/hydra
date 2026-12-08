@@ -12,17 +12,15 @@
 - **Strict Localhost Security**: Bound exclusively to `127.0.0.1:3026` with loopback IP verification, `Host`/`Origin` anti-rebinding checks, `Sec-Fetch-Site` CSRF protection, and strict `Content-Security-Policy` headers.
 - **Background Detailed Logging**: Non-blocking rotating background logs in `logs/hydra.log` and `logs/events.jsonl` with automatic secret scrubbing.
 
-## Quick Start
+## Quick Start (Windows)
+
+Requires **Node.js v22.5+** (or **v24+**).
+
+Simply double-click **`start-hydra.bat`** (it automatically installs dependencies on first launch and opens `http://127.0.0.1:3026` in your browser), or run from PowerShell / Command Prompt:
 
 ```powershell
 npm install
 npm start
-```
-
-Or launch via PowerShell:
-
-```powershell
-.\start-localhost.ps1
 ```
 
 Then open **`http://127.0.0.1:3026`** in your browser and add your provider keys on **`http://127.0.0.1:3026/key-management`**.

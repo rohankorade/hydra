@@ -4,6 +4,9 @@
   "description": "Hydra — Strict Localhost (127.0.0.1:3026) Multi-Provider Text AI Studio & Unified SDK Gateway (Grok, Gemini, GPT)",
   "type": "module",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "scripts": {
     "start": "node --no-warnings src/server.js",
     "inspect": "node --no-warnings src/inspectCli.js"
