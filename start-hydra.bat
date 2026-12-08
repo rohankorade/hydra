@@ -29,5 +29,5 @@ echo [Hydra] Keep this window open while using Hydra. Press Ctrl+C to stop.
 echo.
 
 start "" cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:3026"
-node --no-warnings src/server.js
+node --no-warnings src/launcher.js
 pause

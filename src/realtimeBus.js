@@ -74,3 +74,20 @@ export function broadcastRealtimeEvent(eventType, payload = {}) {
 export function getRealtimeSubscriberCount() {
   return subscribers.size;
 }
+
+export function closeAllRealtimeSubscribers() {
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+  for (const client of subscribers) {
+    try {
+      if (!client.writableEnded) {
+        client.end();
+      }
+    } catch {
+      // ignore
+    }
+  }
+  subscribers.clear();
+}

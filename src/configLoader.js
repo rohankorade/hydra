@@ -50,6 +50,7 @@ export function loadConfig() {
   const creditsSec = parsed.credits || {};
   const sessionSec = parsed.session || {};
   const retrySec = parsed.retry || {};
+  const updaterSec = parsed.updater || {};
   const providersSec = parsed.providers || {};
   const modelsSec = parsed.models || {};
 
@@ -200,6 +201,21 @@ export function loadConfig() {
         typeof retrySec.max_retries === "number"
           ? Math.max(0, Math.min(8, retrySec.max_retries))
           : 4
+    },
+    updater: {
+      enabled:
+        process.env.HYDRA_AUTO_UPDATE === "0"
+          ? false
+          : updaterSec.enabled !== false,
+      repo_owner: String(updaterSec.repo_owner || "rohankorade").trim(),
+      repo_name: String(updaterSec.repo_name || "hydra").trim(),
+      branch: String(updaterSec.branch || "main").trim(),
+      remote: String(updaterSec.remote || "origin").trim(),
+      check_interval_seconds: Math.max(
+        30,
+        Math.min(86400, Number(updaterSec.check_interval_seconds) || 180)
+      ),
+      auto_restart: updaterSec.auto_restart !== false
     },
     providers,
     configuredModels,

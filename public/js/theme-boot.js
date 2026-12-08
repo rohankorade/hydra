@@ -18,7 +18,14 @@
     }
     document.documentElement.setAttribute("data-theme", resolved);
     document.documentElement.setAttribute("data-theme-pref", pref);
+
+    var rawSize = parseInt(localStorage.getItem("hydra_text_size_px") || "14", 10);
+    if (isNaN(rawSize)) rawSize = 14;
+    var clampedSize = Math.max(10, Math.min(24, Math.round(rawSize / 2) * 2));
+    document.documentElement.style.setProperty("--app-text-size", clampedSize + "px");
+    document.documentElement.setAttribute("data-text-size", String(clampedSize));
   } catch (_) {
     document.documentElement.setAttribute("data-theme", "dark");
+    document.documentElement.style.setProperty("--app-text-size", "14px");
   }
 })();

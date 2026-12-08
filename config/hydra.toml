@@ -21,6 +21,15 @@ keep_recent_turns = 4               # Preserve latest 4 messages verbatim after 
 [retry]
 max_retries = 3                     # Adaptive exponential backoff retries for transient 429/5xx
 
+[updater]
+enabled = true                      # Automatically check for and apply Git updates in the background
+repo_owner = "rohankorade"
+repo_name = "hydra"
+branch = "main"
+remote = "origin"
+check_interval_seconds = 180        # Background update check interval (every 3 minutes)
+auto_restart = true                 # Gracefully restart backend when idle after server files update
+
 # ==============================================================================
 # PROVIDERS: Grok (xAI), Gemini Ultra (Google), GPT (OpenAI)
 # ==============================================================================

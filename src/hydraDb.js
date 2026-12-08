@@ -1173,3 +1173,18 @@ export function getDatabaseStats() {
     workbench_runs_count: Number(runCnt)
   };
 }
+
+export function closeDatabase() {
+  if (!dbInstance) return;
+  try {
+    dbInstance.exec(`PRAGMA wal_checkpoint(TRUNCATE);`);
+  } catch {
+    // ignore
+  }
+  try {
+    dbInstance.close();
+  } catch {
+    // ignore
+  }
+  dbInstance = null;
+}

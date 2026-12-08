@@ -7,6 +7,12 @@ import { readSseResponseStream, subscribeRealtimeBus } from "./sseClient.js";
 import { escapeHtml, renderMarkdown, patchStreamingMarkdown } from "./markdown.js";
 
 const PREFS_STORAGE_KEY = "hydra_provider_prefs_v2";
+const TEXT_SIZE_STORAGE_KEY = "hydra_text_size_px";
+const UPDATE_DRAFT_RESTORE_KEY = "hydra_update_draft_restore";
+const DEFAULT_TEXT_SIZE_PX = 14;
+const MIN_TEXT_SIZE_PX = 10;
+const MAX_TEXT_SIZE_PX = 24;
+const TEXT_SIZE_STEP_PX = 2;
 
 const state = {
   route: { view: "chat", isNew: true, chatUid: null, canonicalPath: "/new", query: {} },
@@ -211,6 +217,58 @@ function cycleTheme() {
     type: "info",
     duration: 1600
   });
+}
+
+function getCurrentTextSizePx() {
+  const attr = parseInt(document.documentElement.getAttribute("data-text-size") || "", 10);
+  if (!Number.isNaN(attr)) {
+    return Math.max(MIN_TEXT_SIZE_PX, Math.min(MAX_TEXT_SIZE_PX, Math.round(attr / 2) * 2));
+  }
+  try {
+    const stored = parseInt(localStorage.getItem(TEXT_SIZE_STORAGE_KEY) || "", 10);
+    if (!Number.isNaN(stored)) {
+      return Math.max(MIN_TEXT_SIZE_PX, Math.min(MAX_TEXT_SIZE_PX, Math.round(stored / 2) * 2));
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_TEXT_SIZE_PX;
+}
+
+function applyTextSizePx(nextPx, { persist = true } = {}) {
+  const clamped = Math.max(
+    MIN_TEXT_SIZE_PX,
+    Math.min(MAX_TEXT_SIZE_PX, Math.round(Number(nextPx) / 2) * 2)
+  );
+  document.documentElement.style.setProperty("--app-text-size", `${clamped}px`);
+  document.documentElement.setAttribute("data-text-size", String(clamped));
+
+  const labelEl = $("#textSizeDisplay");
+  if (labelEl) labelEl.textContent = `${clamped}px`;
+
+  const decBtn = $("#btnTextSizeDec");
+  if (decBtn) decBtn.disabled = clamped <= MIN_TEXT_SIZE_PX;
+
+  const incBtn = $("#btnTextSizeInc");
+  if (incBtn) incBtn.disabled = clamped >= MAX_TEXT_SIZE_PX;
+
+  if (persist) {
+    try {
+      localStorage.setItem(TEXT_SIZE_STORAGE_KEY, String(clamped));
+    } catch {
+      // ignore
+    }
+  }
+
+  autoResizeComposer();
+  return clamped;
+}
+
+function stepTextSize(deltaPx) {
+  const cur = getCurrentTextSizePx();
+  const next = Math.max(MIN_TEXT_SIZE_PX, Math.min(MAX_TEXT_SIZE_PX, cur + deltaPx));
+  if (next === cur) return;
+  applyTextSizePx(next, { persist: true });
 }
 
 // ============================================================================
@@ -1542,6 +1600,15 @@ function bindDomEvents() {
 
   $("#btnCycleTheme").addEventListener("click", cycleTheme);
 
+  $("#btnTextSizeDec").addEventListener("click", () => stepTextSize(-TEXT_SIZE_STEP_PX));
+  $("#btnTextSizeInc").addEventListener("click", () => stepTextSize(TEXT_SIZE_STEP_PX));
+  $("#textSizeDisplay").addEventListener("click", () => {
+    if (getCurrentTextSizePx() !== DEFAULT_TEXT_SIZE_PX) {
+      applyTextSizePx(DEFAULT_TEXT_SIZE_PX, { persist: true });
+      showToast({ title: `Text size reset to ${DEFAULT_TEXT_SIZE_PX}px`, type: "info", duration: 1400 });
+    }
+  });
+
   $("#topbarTitle").addEventListener("click", async () => {
     if (state.route.view !== "chat" || state.route.isNew || !state.activeConversation) return;
     const nextTitle = window.prompt("Rename conversation:", state.activeConversation.title);
@@ -1878,9 +1945,95 @@ function bindDomEvents() {
 // ============================================================================
 // 14. Bootstrap Hydra
 // ============================================================================
+let pendingUpdateReload = false;
+
+function restoreDraftAfterAutoUpdate() {
+  try {
+    const raw = sessionStorage.getItem(UPDATE_DRAFT_RESTORE_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(UPDATE_DRAFT_RESTORE_KEY);
+    const saved = JSON.parse(raw);
+    if (saved?.prompt && $("#chatPromptInput")) {
+      $("#chatPromptInput").value = saved.prompt;
+      autoResizeComposer();
+    }
+    if (saved?.short_sha) {
+      showToast({
+        title: `Updated to latest version (${saved.short_sha})`,
+        message: saved.commit_subject || "Hydra is now running the newest Git release.",
+        type: "success",
+        duration: 4200
+      });
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function scheduleSeamlessBrowserUpdateReload(updatePayload = {}) {
+  if (pendingUpdateReload) return;
+  pendingUpdateReload = true;
+
+  const shortVer = updatePayload.short_sha || "latest";
+  showToast({
+    title: `New update installed (${shortVer})`,
+    message: "Refreshing automatically once active tasks finish...",
+    type: "info",
+    duration: 5000
+  });
+
+  const attemptReloadWhenReady = async (triesLeft = 30) => {
+    // Never interrupt an active response stream in this tab
+    if (state.activeStreams.size > 0) {
+      setTimeout(() => attemptReloadWhenReady(triesLeft), 900);
+      return;
+    }
+
+    try {
+      const resp = await fetch("/api/health", { cache: "no-store" });
+      if (resp.ok) {
+        const data = await resp.json();
+        const serverReady =
+          data?.ok &&
+          (!updatePayload.requires_server_restart ||
+            !updatePayload.new_sha ||
+            data?.updater?.current_sha === updatePayload.new_sha);
+
+        if (serverReady || triesLeft <= 1) {
+          try {
+            sessionStorage.setItem(
+              UPDATE_DRAFT_RESTORE_KEY,
+              JSON.stringify({
+                prompt: $("#chatPromptInput")?.value || "",
+                short_sha: shortVer,
+                commit_subject: updatePayload.commit_subject || ""
+              })
+            );
+          } catch {
+            // ignore
+          }
+          window.location.reload();
+          return;
+        }
+      }
+    } catch {
+      // Server may be in the ~300ms restart window; retry shortly
+    }
+
+    if (triesLeft > 0) {
+      setTimeout(() => attemptReloadWhenReady(triesLeft - 1), 650);
+    } else {
+      pendingUpdateReload = false;
+    }
+  };
+
+  setTimeout(() => attemptReloadWhenReady(30), updatePayload.requires_server_restart ? 950 : 350);
+}
+
 async function bootstrapHydra() {
   loadSavedProviderPrefs();
   updateThemeButtonLabel();
+  applyTextSizePx(getCurrentTextSizePx(), { persist: false });
   bindDomEvents();
 
   try {
@@ -1906,6 +2059,7 @@ async function bootstrapHydra() {
   }
 
   router.start();
+  restoreDraftAfterAutoUpdate();
 
   subscribeRealtimeBus({
     onEvent: (evtName, payload) => {
@@ -1936,6 +2090,8 @@ async function bootstrapHydra() {
         evtName === "message_saved"
       ) {
         refreshConversationsList();
+      } else if (evtName === "app_updated" || evtName === "update_restarting") {
+        scheduleSeamlessBrowserUpdateReload(payload);
       } else if (evtName === "catalog_synced") {
         fetch("/api/models")
           .then((r) => r.json())

@@ -93,6 +93,7 @@
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --sidebar-w: 278px;
   --topbar-h: 58px;
+  --app-text-size: 14px;
 }
 
 *,
@@ -709,6 +710,68 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Text Size Stepper Block (- | 14px | +) */
+.text-size-control {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: 7px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.text-size-step-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  width: 26px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.13s ease, color 0.13s ease;
+}
+
+.text-size-step-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+
+.text-size-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.text-size-value {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  padding: 0 7px;
+  min-width: 44px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.13s ease;
+}
+
+.text-size-value:hover {
+  color: var(--accent);
+}
+
 /* ==========================================================================
    Buttons & Inputs Shared Primitives
    ========================================================================== */
@@ -801,6 +864,7 @@ body {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  font-size: var(--app-text-size);
   animation: viewFade 0.18s var(--ease-spring);
 }
 
@@ -845,15 +909,15 @@ body {
 }
 
 .hero-empty h2 {
-  font-size: 24px;
+  font-size: calc(var(--app-text-size) * 1.71);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .hero-empty p {
   color: var(--text-secondary);
-  font-size: 14px;
-  max-width: 520px;
+  font-size: var(--app-text-size);
+  max-width: 560px;
 }
 
 .starter-grid {
@@ -882,13 +946,13 @@ body {
 
 .starter-card strong {
   display: block;
-  font-size: 13px;
+  font-size: calc(var(--app-text-size) * 0.93);
   color: var(--text-primary);
   margin-bottom: 3px;
 }
 
 .starter-card span {
-  font-size: 12px;
+  font-size: calc(var(--app-text-size) * 0.86);
   color: var(--text-muted);
 }
 
@@ -898,7 +962,7 @@ body {
   border: 1px solid var(--accent-border);
   border-radius: 10px;
   padding: 10px 14px;
-  font-size: 12.5px;
+  font-size: calc(var(--app-text-size) * 0.89);
 }
 
 .checkpoint-header {
@@ -913,7 +977,7 @@ body {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 12.8px;
+  font-size: calc(var(--app-text-size) * 0.91);
 }
 
 /* Messages */
@@ -941,7 +1005,7 @@ body {
   border-radius: 14px 14px 4px 14px;
   padding: 11px 15px;
   color: var(--text-primary);
-  font-size: 14.2px;
+  font-size: var(--app-text-size);
   line-height: 1.62;
   white-space: pre-wrap;
   overflow-wrap: break-word;
@@ -1085,7 +1149,7 @@ body {
   padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
-  font-size: 11.8px;
+  font-size: calc(var(--app-text-size) * 0.85);
   line-height: 1.55;
   color: var(--text-secondary);
   white-space: pre-wrap;
@@ -1096,7 +1160,7 @@ body {
 
 /* Markdown Typography */
 .markdown-prose {
-  font-size: 14.4px;
+  font-size: var(--app-text-size);
   line-height: 1.68;
   color: var(--text-primary);
   overflow-wrap: break-word;
@@ -1157,7 +1221,7 @@ body {
   border-radius: 9px;
   padding: 12px 16px;
   font-family: var(--font-mono);
-  font-size: 13.8px;
+  font-size: calc(var(--app-text-size) * 0.98);
   line-height: 1.75;
   color: var(--text-primary);
   overflow-x: auto;
@@ -1232,7 +1296,7 @@ body {
   padding: 12px 14px;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 12.6px;
+  font-size: calc(var(--app-text-size) * 0.9);
   line-height: 1.56;
   color: var(--text-primary);
 }
@@ -1246,7 +1310,7 @@ body {
 .md-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: calc(var(--app-text-size) * 0.93);
 }
 
 .md-table th,
@@ -1450,7 +1514,7 @@ body {
   background: transparent;
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 14.2px;
+  font-size: var(--app-text-size);
   line-height: 1.56;
   outline: none;
 }
@@ -1528,12 +1592,12 @@ body {
 }
 
 .section-header h2 {
-  font-size: 17px;
+  font-size: calc(var(--app-text-size) * 1.21);
   font-weight: 800;
 }
 
 .section-header p {
-  font-size: 12.8px;
+  font-size: calc(var(--app-text-size) * 0.92);
   color: var(--text-secondary);
   margin-top: 2px;
 }

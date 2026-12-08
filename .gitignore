@@ -25,6 +25,7 @@ logs/
 # Atomic write artifacts
 *.tmp
 *.tmp.*
+*.hydra-upd-tmp
 
 # OS & IDE metadata
 .DS_Store

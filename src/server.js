@@ -1,6 +1,8 @@
 import dns from "node:dns";
 import http from "node:http";
 import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 // Prefer IPv4 first on Windows to avoid 10s IPv6 Happy-Eyeballs ConnectTimeoutError against o10.top
 dns.setDefaultResultOrder("ipv4first");
@@ -21,10 +23,12 @@ import { executeUnifiedTextInference } from "./providers/index.js";
 import {
   subscribeRealtimeClient,
   broadcastRealtimeEvent,
-  getRealtimeSubscriberCount
+  getRealtimeSubscriberCount,
+  closeAllRealtimeSubscribers
 } from "./realtimeBus.js";
 import {
   getDb,
+  closeDatabase,
   listConversations,
   getConversationById,
   createConversation,
@@ -56,6 +60,12 @@ import {
   handleChatCompletionsCompat,
   handleResponsesCompat
 } from "./sdkCompat.js";
+import {
+  startAutoUpdater,
+  stopAutoUpdater,
+  checkForUpdatesNow,
+  getAutoUpdaterStatus
+} from "./autoUpdater.js";
 import {
   logger,
   flushLogsSync,
@@ -265,6 +275,34 @@ app.use((req, res, next) => {
   next();
 });
 
+let activeWorkCount = 0;
+let restartingForUpdate = false;
+const UPDATE_RESTART_EXIT_CODE = 75;
+const SERVER_FILE_PATH = fileURLToPath(import.meta.url);
+
+app.use((req, res, next) => {
+  const isActiveWork =
+    req.method === "POST" &&
+    (req.path.startsWith("/api/chats/") ||
+      req.path === "/api/workbench/run" ||
+      req.path === "/api/compact" ||
+      req.path.startsWith("/v1/"));
+
+  if (isActiveWork) {
+    activeWorkCount += 1;
+    let settled = false;
+    const dec = () => {
+      if (!settled) {
+        settled = true;
+        activeWorkCount = Math.max(0, activeWorkCount - 1);
+      }
+    };
+    res.on("finish", dec);
+    res.on("close", dec);
+  }
+  next();
+});
+
 const PUBLIC_DIR = path.join(PROJECT_ROOT, "public");
 app.use(express.static(PUBLIC_DIR));
 
@@ -308,7 +346,8 @@ app.get("/api/events", (req, res) => {
     keys_status: getProviderKeysStatus(),
     credits: getLatestCreditsSnapshot(),
     providers_health: getAllProvidersHealth(),
-    database: getDatabaseStats()
+    database: getDatabaseStats(),
+    updater: getAutoUpdaterStatus()
   });
 });
 
@@ -333,11 +372,32 @@ app.get("/api/health", (req, res) => {
       retry: cfg.retry,
       database: getDatabaseStats(),
       logs: getLogFileStats(),
+      updater: getAutoUpdaterStatus(),
       realtime_subscribers: getRealtimeSubscriberCount(),
       warnings: cfg.warnings
     });
   } catch (err) {
     sendStructuredError(res, err, req.traceId, "HEALTH");
+  }
+});
+
+app.get("/api/updater/status", (req, res) => {
+  res.json({
+    ok: true,
+    trace_id: req.traceId,
+    updater: getAutoUpdaterStatus()
+  });
+});
+
+app.post("/api/updater/check", async (req, res) => {
+  try {
+    const result = await checkForUpdatesNow({ reason: "manual" });
+    res.json({
+      ...result,
+      trace_id: req.traceId
+    });
+  } catch (err) {
+    sendStructuredError(res, err, req.traceId, "UPDATER_CHECK");
   }
 });
 
@@ -1391,6 +1451,57 @@ app.get("*", (req, res) => {
 // ============================================================================
 const server = http.createServer(app);
 
+function triggerGracefulUpdateRestart() {
+  if (restartingForUpdate) return;
+  restartingForUpdate = true;
+
+  stopAutoUpdater();
+  closeAllRealtimeSubscribers();
+
+  let exited = false;
+  const finishExit = () => {
+    if (exited) return;
+    exited = true;
+
+    closeDatabase();
+    flushLogsSync();
+
+    if (process.env.HYDRA_SUPERVISED === "1") {
+      process.exit(UPDATE_RESTART_EXIT_CODE);
+      return;
+    }
+
+    // Unsupervised fallback: spawn detached replacement after socket is closed
+    try {
+      const child = spawn(process.execPath, ["--no-warnings", SERVER_FILE_PATH], {
+        cwd: PROJECT_ROOT,
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+        env: process.env
+      });
+      child.unref();
+    } catch (err) {
+      logger.error("UPDATER", `Failed spawning unsupervised replacement: ${err.message}`);
+    }
+    process.exit(0);
+  };
+
+  const hardFallback = setTimeout(finishExit, 1800);
+  hardFallback.unref?.();
+
+  try {
+    server.close(() => {
+      clearTimeout(hardFallback);
+      finishExit();
+    });
+    server.closeAllConnections?.();
+  } catch {
+    clearTimeout(hardFallback);
+    finishExit();
+  }
+}
+
 server.on("error", (err) => {
   if (err.code === "EADDRINUSE") {
     logger.error(
@@ -1449,5 +1560,13 @@ server.listen(FIXED_PORT, FIXED_HOST, async () => {
     syncAllCredits({ broadcast: true, recordInitialLedger: true })
   ]).catch((e) => {
     logger.warn("STARTUP", `Background startup warm-up warning: ${e.message}`);
+  });
+
+  // Start background Git auto-updater
+  startAutoUpdater({
+    getActiveWorkCount: () => activeWorkCount,
+    onRestartRequested: () => triggerGracefulUpdateRestart()
+  }).catch((e) => {
+    logger.warn("UPDATER", `Failed starting background auto-updater: ${e.message}`);
   });
 });
