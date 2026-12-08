@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="hydraBg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="hydraTriad" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="50%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="hydraCore" x1="24" y1="34" x2="40" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#hydraBg)" stroke="url(#hydraTriad)" stroke-width="2.2"/>
+  <!-- Center Crown Head (Gemini) -->
+  <path d="M32 11L37.5 18.5L34.5 24.5V35" stroke="url(#hydraTriad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 11L26.5 18.5L29.5 24.5V35" stroke="url(#hydraTriad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="18.2" r="2.1" fill="#38bdf8"/>
+  <!-- Left Serpent Head (Grok) -->
+  <path d="M15 20L22.5 21.5L23.5 28.5L29 36.5" stroke="#10b981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 20L17 27.5L23.5 28.5" stroke="#10b981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="19.3" cy="24.2" r="1.8" fill="#34d399"/>
+  <!-- Right Serpent Head (GPT) -->
+  <path d="M49 20L41.5 21.5L40.5 28.5L35 36.5" stroke="#818cf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M49 20L47 27.5L40.5 28.5" stroke="#818cf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="44.7" cy="24.2" r="1.8" fill="#a5b4fc"/>
+  <!-- Unified Hydra Core Nexus -->
+  <path d="M32 33L41 42.5L32 52L23 42.5Z" fill="url(#hydraCore)" stroke="#e0f2fe" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="32" cy="42.5" r="2.6" fill="#0f172a"/>
+</svg>

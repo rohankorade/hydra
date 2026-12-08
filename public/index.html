@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hydra</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/hydra-logo.svg" />
+  <script src="/js/theme-boot.js"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- ================================================================== -->
+    <!-- LEFT SIDEBAR: Brand, New Chat, Search, Conversations & Clean Nav   -->
+    <!-- ================================================================== -->
+    <aside class="sidebar" aria-label="Hydra Navigation">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <a href="/new" class="brand-link">
+            <img src="/assets/hydra-logo.svg" alt="Hydra" class="brand-svg" />
+            <span class="brand-name">Hydra</span>
+          </a>
+          <button type="button" id="btnCollapseSidebar" class="btn btn-xs btn-icon" title="Hide sidebar">
+            &#x2190;
+          </button>
+        </div>
+
+        <a href="/new" id="btnNewChat" class="btn-new-chat">
+          <span>+ New Chat</span>
+        </a>
+
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="8.5" cy="8.5" r="5.5"></circle>
+            <path d="M13 13L17.5 17.5" stroke-linecap="round"></path>
+          </svg>
+          <input type="text" id="chatSearchInput" placeholder="Search conversations..." autocomplete="off" />
+        </div>
+      </div>
+
+      <div id="chatListContainer" class="chat-list-scroll"></div>
+
+      <nav class="sidebar-nav" aria-label="Pages">
+        <a href="/models" class="nav-pill-link" data-nav-view="models">
+          <span>&#x2726; Models</span>
+        </a>
+        <a href="/credits" class="nav-pill-link" data-nav-view="credits">
+          <span>&#x25C8; Credits</span>
+        </a>
+        <a href="/key-management" class="nav-pill-link span-2" data-nav-view="key-management">
+          <span>&#x1F511; Key Management</span>
+          <span id="navKeyStatusTag" class="mini-chip">0/3</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- ================================================================== -->
+    <!-- MAIN STAGE: Clean Topbar + Client-Routed Pages                     -->
+    <!-- ================================================================== -->
+    <div class="main-stage">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btnExpandSidebar" class="btn btn-xs btn-icon hidden" title="Show sidebar">
+            &#x2630;
+          </button>
+          <h1 id="topbarTitle" class="active-view-title" title="Click to rename chat">New Chat</h1>
+        </div>
+
+        <!-- 3-Provider Selector + Model Picker + Thinking Level -->
+        <div class="topbar-center" id="topbarModelBar">
+          <div class="provider-segmented" role="tablist" aria-label="AI Provider">
+            <button type="button" class="provider-seg-btn active" data-provider-btn="grok">
+              <span class="health-pip" id="pip-grok"></span>
+              <span>Grok</span>
+            </button>
+            <button type="button" class="provider-seg-btn" data-provider-btn="gemini">
+              <span class="health-pip" id="pip-gemini"></span>
+              <span>Gemini</span>
+            </button>
+            <button type="button" class="provider-seg-btn" data-provider-btn="openai">
+              <span class="health-pip" id="pip-openai"></span>
+              <span>GPT</span>
+            </button>
+          </div>
+
+          <button type="button" id="btnOpenModelModal" class="model-trigger-btn" title="Choose AI Model">
+            <span id="activeModelLabel">Select Model</span>
+            <span style="opacity:0.55; font-size:11px">&#x25BE;</span>
+          </button>
+
+          <div class="thinking-control-wrap" id="thinkingControlWrap" title="Thinking Depth">
+            <span class="thinking-label">Thinking</span>
+            <select id="thinkingLevelSelect" class="thinking-select"></select>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <a href="/credits" id="creditHudPill" class="credit-hud-pill tabular" title="Available Credits">
+            <span>&#x25C8;</span>
+            <span id="creditHudValue">-- Credits</span>
+            <span id="creditDeltaBadge" class="credit-delta-float hidden"></span>
+          </a>
+
+          <button type="button" id="btnCycleTheme" class="btn btn-xs btn-icon" title="Switch Theme">
+            <span id="themeIconLabel">Dark</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ================================================================ -->
+      <!-- PAGE 1: CHAT STUDIO (/new & /c/:chatUid)                         -->
+      <!-- ================================================================ -->
+      <section id="view-chat" class="routed-view">
+        <div id="chatScrollStage" class="chat-scroll-stage">
+          <div id="chatColumn" class="chat-column">
+            <!-- Friendly Empty State on /new -->
+            <div id="chatHeroEmpty" class="hero-empty">
+              <img src="/assets/hydra-logo.svg" alt="Hydra" class="hero-logo" />
+              <h2>How can Hydra help you today?</h2>
+              <p id="heroModelSummary">Switch seamlessly between Grok, Gemini, and GPT at any point in your conversation.</p>
+              <div class="starter-grid">
+                <button type="button" class="starter-card" data-starter="Explain a complex topic in clear, simple terms with a memorable analogy and key takeaways.">
+                  <strong>Explain Clearly</strong>
+                  <span>Break down any complex idea into simple, intuitive terms</span>
+                </button>
+                <button type="button" class="starter-card" data-starter="Help me draft, polish, and structure an important message or document so it reads clearly and persuasively.">
+                  <strong>Write &amp; Polish</strong>
+                  <span>Draft or refine an email, article, proposal, or summary</span>
+                </button>
+                <button type="button" class="starter-card" data-starter="Walk me step by step through solving a tough math, logic, or analytical problem and verify the final answer.">
+                  <strong>Solve Step-by-Step</strong>
+                  <span>Reason carefully through math, strategy, or analytical problems</span>
+                </button>
+                <button type="button" class="starter-card" data-starter="Brainstorm 5 creative, practical ideas for a new project, highlighting the pros and cons of each option.">
+                  <strong>Brainstorm Ideas</strong>
+                  <span>Explore creative options with clear pros and cons</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Non-Destructive Context Summary Divider -->
+            <div id="chatCheckpointBox" class="checkpoint-divider hidden"></div>
+
+            <!-- Conversation Messages Stream -->
+            <div id="chatMessagesList" class="chat-column"></div>
+          </div>
+
+          <button type="button" id="btnJumpLiveStream" class="jump-bottom-pill hidden">
+            &#x2193; Scroll to latest
+          </button>
+        </div>
+
+        <!-- Clean Sticky Bottom Composer -->
+        <div class="composer-dock">
+          <div class="composer-card">
+            <!-- Subtle Context Indicator (shown when conversation has turns) -->
+            <div id="composerContextRow" class="context-bar tabular hidden">
+              <div class="context-progress-wrap">
+                <div class="context-track" title="Conversation memory usage">
+                  <div id="contextFillBar" class="context-fill" style="width: 0%"></div>
+                </div>
+                <span id="contextStatsText">Memory: 0% used</span>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center">
+                <button type="button" id="btnCompactNow" class="btn btn-xs hidden" title="Summarize earlier messages to free memory">Summarize Earlier Messages</button>
+                <button type="button" id="btnExportChatMd" class="btn btn-xs hidden" title="Download conversation">Download</button>
+              </div>
+            </div>
+
+            <!-- Optional Custom Instructions Drawer -->
+            <div id="composerAdvancedDrawer" class="composer-options-drawer hidden">
+              <div class="field-group">
+                <label for="chatSystemInput">Custom Instructions (optional tone or behavior for this chat)</label>
+                <textarea id="chatSystemInput" class="textarea-control" rows="2" placeholder="Example: Keep answers concise and use bullet points..."></textarea>
+              </div>
+            </div>
+
+            <textarea
+              id="chatPromptInput"
+              class="composer-textarea"
+              rows="2"
+              placeholder="Message Hydra... (Enter to send, Shift+Enter for a new line)"
+            ></textarea>
+
+            <div class="composer-footer">
+              <div class="composer-toggles">
+                <button type="button" id="btnToggleComposerOptions" class="btn btn-xs">
+                  Custom Instructions
+                </button>
+                <label id="webSearchChip" class="chip-toggle">
+                  <input type="checkbox" id="chkWebSearch" />
+                  <span>Web Search</span>
+                </label>
+              </div>
+
+              <div style="display:flex; gap:8px; align-items:center">
+                <button type="button" id="btnCancelEdit" class="btn btn-xs hidden">Cancel Edit</button>
+                <button type="button" id="btnStopStream" class="btn btn-danger hidden">Stop</button>
+                <button type="button" id="btnSendChat" class="btn btn-primary">Send &#x2192;</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- PAGE 2: MODELS DIRECTORY (/models)                               -->
+      <!-- ================================================================ -->
+      <section id="view-models" class="routed-view hidden">
+        <div class="page-scroll">
+          <div class="page-container">
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <h2>Available AI Models</h2>
+                  <p>Choose any model across Grok, Gemini, and GPT to start a conversation.</p>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+                  <input type="text" id="modelsFilterInput" class="input-control" placeholder="Search models..." />
+                  <button type="button" id="btnSyncCatalog" class="btn">Refresh Models</button>
+                </div>
+              </div>
+              <div id="modelsExplorerGrid" class="models-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- PAGE 3: CREDITS & USAGE (/credits)                               -->
+      <!-- ================================================================ -->
+      <section id="view-credits" class="routed-view hidden">
+        <div class="page-scroll">
+          <div class="page-container">
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <h2>Credits &amp; Usage</h2>
+                  <p>Your Grok, Gemini, and GPT keys share a single Credit balance, updated automatically as you chat.</p>
+                </div>
+                <button type="button" id="btnRefreshCredits" class="btn btn-primary">Refresh Balance</button>
+              </div>
+              <div id="creditsKpiGrid" class="stats-kpi-grid tabular"></div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <h2>Usage by Model</h2>
+                </div>
+              </div>
+              <div id="creditsModelTableWrap" class="md-table-wrap tabular"></div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <h2>Recent Activity</h2>
+                </div>
+              </div>
+              <div id="creditsLedgerWrap" class="md-table-wrap tabular"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- PAGE 4: KEY MANAGEMENT (/key-management) — CLEAN & SIMPLE ONLY   -->
+      <!-- ================================================================ -->
+      <section id="view-key-management" class="routed-view hidden">
+        <div class="page-scroll">
+          <div class="key-mgmt-container">
+            <div class="section-card keys-vault-card">
+              <div class="section-header">
+                <div>
+                  <h2>Key Management</h2>
+                  <p>Enter your API keys for Grok, Gemini, and GPT below. All three share your single account balance and are stored privately on your device.</p>
+                </div>
+                <span id="keysVaultSummaryBadge" class="mini-chip">0 of 3 Connected</span>
+              </div>
+
+              <div class="key-input-grid">
+                <!-- Grok -->
+                <div class="key-provider-row">
+                  <div class="key-provider-top">
+                    <div class="key-provider-title">
+                      <span class="provider-dot grok"></span>
+                      <strong>Grok</strong>
+                    </div>
+                    <span id="keyStatusBadge-grok" class="mini-chip">Not Connected</span>
+                  </div>
+                  <div class="key-input-bar">
+                    <input type="password" id="keyInput-grok" class="input-control mono-input" placeholder="Paste your Grok API key..." autocomplete="off" />
+                    <button type="button" class="btn btn-xs" data-toggle-key-vis="keyInput-grok">Show</button>
+                    <button type="button" class="btn btn-xs btn-danger hidden" id="btnClearKey-grok" data-clear-key="grok">Remove</button>
+                  </div>
+                </div>
+
+                <!-- Gemini -->
+                <div class="key-provider-row">
+                  <div class="key-provider-top">
+                    <div class="key-provider-title">
+                      <span class="provider-dot gemini"></span>
+                      <strong>Gemini</strong>
+                    </div>
+                    <span id="keyStatusBadge-gemini" class="mini-chip">Not Connected</span>
+                  </div>
+                  <div class="key-input-bar">
+                    <input type="password" id="keyInput-gemini" class="input-control mono-input" placeholder="Paste your Gemini API key..." autocomplete="off" />
+                    <button type="button" class="btn btn-xs" data-toggle-key-vis="keyInput-gemini">Show</button>
+                    <button type="button" class="btn btn-xs btn-danger hidden" id="btnClearKey-gemini" data-clear-key="gemini">Remove</button>
+                  </div>
+                </div>
+
+                <!-- GPT -->
+                <div class="key-provider-row">
+                  <div class="key-provider-top">
+                    <div class="key-provider-title">
+                      <span class="provider-dot openai"></span>
+                      <strong>GPT</strong>
+                    </div>
+                    <span id="keyStatusBadge-openai" class="mini-chip">Not Connected</span>
+                  </div>
+                  <div class="key-input-bar">
+                    <input type="password" id="keyInput-openai" class="input-control mono-input" placeholder="Paste your GPT API key..." autocomplete="off" />
+                    <button type="button" class="btn btn-xs" data-toggle-key-vis="keyInput-openai">Show</button>
+                    <button type="button" class="btn btn-xs btn-danger hidden" id="btnClearKey-openai" data-clear-key="openai">Remove</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="key-mgmt-footer">
+                <span class="key-mgmt-note">Leave a field blank when updating if you want to keep its current saved key.</span>
+                <button type="button" id="btnSaveApiKeys" class="btn btn-primary btn-save-keys">Save Keys</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- DIRECT DIAGNOSTIC LOGS PAGE (/logs — accessible via URL)         -->
+      <!-- ================================================================ -->
+      <section id="view-logs" class="routed-view hidden">
+        <div class="page-scroll">
+          <div class="page-container">
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <h2>Activity Logs</h2>
+                  <p id="logsFileMeta" class="wire-hint-tag">Background activity log</p>
+                </div>
+                <div style="display:flex; gap:8px">
+                  <a href="/api/logs/download" class="btn btn-xs" download>Download Log</a>
+                  <button type="button" id="btnRefreshLogs" class="btn btn-xs">Refresh</button>
+                </div>
+              </div>
+              <div id="logsEventsContainer" style="display:flex; flex-direction:column; gap:7px"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- FIRST-RUN / MISSING KEYS WELCOME OVERLAY                             -->
+  <!-- ==================================================================== -->
+  <div id="keysOnboardingOverlay" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboardingHeading">
+    <div class="onboarding-modal">
+      <img src="/assets/hydra-logo.svg" alt="Hydra" class="hero-logo" />
+      <div>
+        <h2 id="onboardingHeading">Welcome to Hydra</h2>
+        <p style="color:var(--text-secondary); font-size:14px; margin-top:6px; line-height:1.55">
+          To begin chatting, please add your <strong>Grok</strong>, <strong>Gemini</strong>, and <strong>GPT</strong> keys in Key Management.
+        </p>
+      </div>
+
+      <div class="onboarding-status-list">
+        <div class="onboarding-pill">
+          <strong>Grok</strong>
+          <span id="onboardStat-grok" class="wire-hint-tag">Not connected</span>
+        </div>
+        <div class="onboarding-pill">
+          <strong>Gemini</strong>
+          <span id="onboardStat-gemini" class="wire-hint-tag">Not connected</span>
+        </div>
+        <div class="onboarding-pill">
+          <strong>GPT</strong>
+          <span id="onboardStat-openai" class="wire-hint-tag">Not connected</span>
+        </div>
+      </div>
+
+      <button type="button" id="btnGoToKeysSettings" class="btn btn-primary" style="width:100%; padding:11px 18px; font-size:13.5px">
+        Open Key Management &#x2192;
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- CLEAN SEARCHABLE MODEL PICKER MODAL                                  -->
+  <!-- ==================================================================== -->
+  <div id="modelPickerModal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-label="Choose Model">
+    <div class="command-modal">
+      <div class="command-search-header">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)">
+          <circle cx="8.5" cy="8.5" r="5.5"></circle>
+          <path d="M13 13L17.5 17.5" stroke-linecap="round"></path>
+        </svg>
+        <input type="text" id="modelModalSearch" placeholder="Search Grok, Gemini, and GPT models..." autocomplete="off" />
+        <button type="button" id="btnCloseModelModal" class="btn btn-xs">Close</button>
+      </div>
+      <div id="modelModalList" class="command-results-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- SLICK TOAST NOTIFICATION VIEWPORT                                    -->
+  <!-- ==================================================================== -->
+  <div id="toastViewport" class="toast-viewport" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

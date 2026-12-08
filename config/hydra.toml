@@ -1,0 +1,432 @@
+# ==============================================================================
+# HYDRA — Multi-Provider Text AI Studio & Localhost Gateway Configuration
+# Bound strictly to http://127.0.0.1:3026 (Loopback Only)
+# Secrets MUST live in .env (GROK_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY)
+# ==============================================================================
+
+[server]
+host = "127.0.0.1"
+port = 3026
+
+[credits]
+usage_url = "https://o10.top/v1/usage"
+credits_per_unit = 100              # 1 USD or 1 CNY (as returned by o10.top) = 100 Credits
+currency_name = "Credits"
+currency_code = "CR"
+
+[session]
+auto_compact_threshold_percent = 80 # Auto-compact active context at 80% of model context window
+keep_recent_turns = 4               # Preserve latest 4 messages verbatim after checkpoint summary
+
+[retry]
+max_retries = 3                     # Adaptive exponential backoff retries for transient 429/5xx
+
+# ==============================================================================
+# PROVIDERS: Grok (xAI), Gemini Ultra (Google), GPT (OpenAI)
+# ==============================================================================
+
+[providers.grok]
+name = "Grok"
+vendor = "xAI"
+protocol = "responses"              # POST https://o10.top/v1/responses
+base_url = "https://o10.top/v1"
+models_url = "https://o10.top/v1/models"
+env_key = "GROK_API_KEY"
+default_model = "grok-4.7"
+default_thinking = "high"
+supports_web_search = true
+remote_fetch = true
+
+[providers.gemini]
+name = "Gemini"
+vendor = "Google"
+protocol = "gemini_v1beta"          # POST https://o10.top/v1beta/models/{id}:generateContent / :streamGenerateContent?alt=sse
+base_url = "https://o10.top/v1beta"
+models_url = "https://o10.top/v1beta/models"
+env_key = "GEMINI_API_KEY"
+default_model = "gemini-4-carbon"
+default_thinking = "high"
+default_thinking_budget = 24576
+supports_web_search = false
+remote_fetch = true
+
+[providers.openai]
+name = "GPT"
+vendor = "OpenAI"
+protocol = "responses"              # POST https://o10.top/v1/responses (stateless store = false)
+base_url = "https://o10.top/v1"
+models_url = "https://o10.top/v1/models"
+env_key = "OPENAI_API_KEY"
+default_model = "gpt-6.2-sol"
+default_thinking = "high"
+store = false
+supports_web_search = false
+remote_fetch = true
+
+# ==============================================================================
+# INDUCTED GROK TEXT MODELS
+# ==============================================================================
+
+[models.grok."grok-4.7"]
+name = "Grok 4.7"
+family = "Grok 4"
+description = "Flagship xAI Grok 4.7 reasoning & synthesis model"
+context = 1000000
+output = 65536
+thinking_levels = ["none", "low", "medium", "high", "xhigh"]
+default_thinking = "high"
+supports_web_search = true
+
+[models.grok."grok-4.7-build-fast"]
+name = "Grok 4.7 Build Fast"
+family = "Grok Build"
+description = "High-velocity coding & structured engineering model"
+context = 256000
+output = 32768
+thinking_levels = ["none"]
+default_thinking = "none"
+supports_web_search = true
+
+[models.grok."grok-4.6"]
+name = "Grok 4.6"
+family = "Grok 4"
+description = "Grok 4.6 frontier reasoning model"
+context = 1000000
+output = 65536
+thinking_levels = ["none", "low", "medium", "high", "xhigh"]
+default_thinking = "high"
+supports_web_search = true
+
+[models.grok."grok-4.5"]
+name = "Grok 4.5"
+family = "Grok 4"
+description = "Balanced Grok 4.5 general & reasoning model"
+context = 500000
+output = 32768
+thinking_levels = ["none", "low", "medium", "high"]
+default_thinking = "high"
+supports_web_search = true
+
+[models.grok."grok-build-0.1"]
+name = "Grok Build 0.1"
+family = "Grok Build"
+description = "Dedicated xAI coding & agentic session model"
+context = 256000
+output = 32768
+thinking_levels = ["none", "low", "medium", "high"]
+default_thinking = "high"
+supports_web_search = true
+
+[models.grok."grok-4.3"]
+name = "Grok 4.3"
+family = "Grok 4"
+description = "Grok 4.3 high-context model"
+context = 1000000
+output = 32768
+thinking_levels = ["none", "low", "medium", "high"]
+default_thinking = "high"
+supports_web_search = true
+
+[models.grok."grok-4.20-multi-agent-0309"]
+name = "Grok 4.20 Multi-Agent"
+family = "Grok Multi-Agent"
+description = "Multi-agent research & web_search synthesis model"
+context = 1000000
+output = 32768
+thinking_levels = ["none", "low", "medium", "high"]
+default_thinking = "high"
+supports_web_search = true
+
+# ==============================================================================
+# INDUCTED GEMINI ULTRA TEXT MODELS (Live Gemini 3.8 / 4 + Pasted OpenCode Specs)
+# ==============================================================================
+
+[models.gemini."gemini-4-carbon"]
+name = "Gemini 4 Carbon"
+family = "Gemini 4 Carbon"
+description = "Google Gemini 4 Carbon flagship reasoning family (supports tier routing & thinking budgets)"
+context = 1048576
+output = 65536
+thinking_levels = ["auto", "low", "medium", "high"]
+tier_models = { auto = "gemini-4-carbon", low = "gemini-4-carbon-low", medium = "gemini-4-carbon-medium", high = "gemini-4-carbon-high" }
+default_thinking = "high"
+thinking_budget = 24576
+
+[models.gemini."gemini-4-hydrogen"]
+name = "Gemini 4 Hydrogen"
+family = "Gemini 4 Hydrogen"
+description = "Google Gemini 4 Hydrogen deep-reasoning family (up to xHigh & Sonar)"
+context = 1048576
+output = 65536
+thinking_levels = ["auto", "low", "medium", "high", "xhigh", "sonar"]
+tier_models = { auto = "gemini-4-hydrogen", low = "gemini-4-hydrogen-low", medium = "gemini-4-hydrogen-medium", high = "gemini-4-hydrogen-high", xhigh = "gemini-4-hydrogen-xhigh", sonar = "gemini-4-hydrogen-sonar" }
+default_thinking = "high"
+thinking_budget = 24576
+
+[models.gemini."gemini-4-neon"]
+name = "Gemini 4 Neon"
+family = "Gemini 4 Neon"
+description = "Google Gemini 4 Neon fast frontier reasoning family (Low to xHigh)"
+context = 1048576
+output = 65536
+thinking_levels = ["auto", "low", "medium", "high", "xhigh"]
+tier_models = { auto = "gemini-4-neon", low = "gemini-4-neon-low", medium = "gemini-4-neon-medium", high = "gemini-4-neon-high", xhigh = "gemini-4-neon-xhigh" }
+default_thinking = "high"
+thinking_budget = 24576
+
+[models.gemini."gemini-3.8-flash"]
+name = "Gemini 3.8 Flash"
+family = "Gemini 3.8"
+description = "High-speed 1M-context Gemini 3.8 Flash with configurable thinking budget"
+context = 1048576
+output = 65536
+thinking_levels = ["auto", "off", "low", "medium", "high", "max"]
+default_thinking = "auto"
+thinking_budget = 12288
+
+[models.gemini."gemini-3.8-flash-tiered"]
+name = "Gemini 3.8 Flash Tiered"
+family = "Gemini 3.8"
+description = "Tier-routed Gemini 3.8 Flash variant"
+context = 1048576
+output = 65536
+thinking_levels = ["auto"]
+default_thinking = "auto"
+
+[models.gemini."gemini-3.1-pro-preview"]
+name = "Gemini 3.1 Pro Preview"
+family = "Gemini 3"
+context = 1048576
+output = 65536
+thinking_levels = ["auto", "off", "low", "medium", "high", "max"]
+default_thinking = "high"
+thinking_budget = 24576
+
+[models.gemini."gemini-3-pro-preview"]
+name = "Gemini 3 Pro Preview"
+family = "Gemini 3"
+context = 1048576
+output = 65536
+thinking_levels = ["auto", "off", "low", "medium", "high", "max"]
+default_thinking = "high"
+thinking_budget = 24576
+
+[models.gemini."gemini-3-flash-preview"]
+name = "Gemini 3 Flash Preview"
+family = "Gemini 3"
+context = 1048576
+output = 65536
+thinking_levels = ["auto", "off", "low", "medium", "high"]
+default_thinking = "auto"
+
+[models.gemini."gemini-3.5-flash"]
+name = "Gemini 3.5 Flash"
+family = "Gemini 3.5"
+context = 1048576
+output = 65536
+thinking_levels = ["auto", "off", "low", "medium", "high"]
+default_thinking = "auto"
+
+[models.gemini."gemini-2.5-pro"]
+name = "Gemini 2.5 Pro"
+family = "Gemini 2.5"
+context = 2097152
+output = 65536
+thinking_levels = ["auto", "off", "low", "medium", "high", "max"]
+default_thinking = "high"
+thinking_budget = 24576
+
+[models.gemini."gemini-2.5-flash"]
+name = "Gemini 2.5 Flash"
+family = "Gemini 2.5"
+context = 1048576
+output = 65536
+thinking_levels = ["auto", "off", "low", "medium", "high"]
+default_thinking = "auto"
+
+[models.gemini."gemini-2.0-flash"]
+name = "Gemini 2.0 Flash"
+family = "Gemini 2.0"
+context = 1048576
+output = 65536
+thinking_levels = ["none"]
+default_thinking = "none"
+
+# ==============================================================================
+# INDUCTED OPENAI / GPT TEXT MODELS (Stateless store = false + All Variants)
+# ==============================================================================
+
+[models.openai."gpt-6.2-sol"]
+name = "GPT-6.2 Sol"
+family = "GPT-6.2"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-6.2-astra"]
+name = "GPT-6.2 Astra"
+family = "GPT-6.2"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-6.1-sol"]
+name = "GPT-6.1 Sol"
+family = "GPT-6.1"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-6.1-terra"]
+name = "GPT-6.1 Terra"
+family = "GPT-6.1"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["none", "low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-6-astra"]
+name = "GPT-6 Astra"
+family = "GPT-6"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-6-sol"]
+name = "GPT-6 Sol"
+family = "GPT-6"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["none", "low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-6"]
+name = "GPT-6 (Astra)"
+family = "GPT-6"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-6-luna"]
+name = "GPT-6 Luna"
+family = "GPT-6"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["none", "low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-5.6-sol"]
+name = "GPT-5.6 Sol"
+family = "GPT-5.6"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-5.6"]
+name = "GPT-5.6 (Sol)"
+family = "GPT-5.6"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-5.6-terra"]
+name = "GPT-5.6 Terra"
+family = "GPT-5.6"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-5.6-luna"]
+name = "GPT-5.6 Luna"
+family = "GPT-5.6"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh", "max"]
+default_thinking = "high"
+
+[models.openai."gpt-5.5"]
+name = "GPT-5.5"
+family = "GPT-5"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh"]
+default_thinking = "high"
+
+[models.openai."gpt-5.4"]
+name = "GPT-5.4"
+family = "GPT-5"
+context = 1050000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh"]
+default_thinking = "high"
+
+[models.openai."gpt-5.4-mini"]
+name = "GPT-5.4 Mini"
+family = "GPT-5"
+context = 400000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh"]
+default_thinking = "medium"
+
+[models.openai."gpt-5.3-codex-spark"]
+name = "GPT-5.3 Codex Spark"
+family = "Codex"
+context = 128000
+output = 32000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh"]
+default_thinking = "high"
+supports_sampling = false
+
+[models.openai."gpt-5.2"]
+name = "GPT-5.2"
+family = "GPT-5"
+context = 400000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh"]
+default_thinking = "high"
+
+[models.openai."codex-mini-latest"]
+name = "Codex Mini"
+family = "Codex"
+context = 200000
+output = 100000
+store = false
+thinking_levels = ["low", "medium", "high"]
+default_thinking = "high"
+supports_sampling = false
+
+[models.openai."codex-auto-review"]
+name = "Codex Auto Review"
+family = "Codex"
+description = "Specialized OpenAI Codex code review & audit reasoning model"
+context = 400000
+output = 128000
+store = false
+thinking_levels = ["low", "medium", "high", "xhigh"]
+default_thinking = "high"
+supports_sampling = false

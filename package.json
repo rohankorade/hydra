@@ -1,0 +1,16 @@
+{
+  "name": "hydra-ai-studio",
+  "version": "1.0.0",
+  "description": "Hydra — Strict Localhost (127.0.0.1:3026) Multi-Provider Text AI Studio & Unified SDK Gateway (Grok, Gemini, GPT)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --no-warnings src/server.js",
+    "inspect": "node --no-warnings src/inspectCli.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "smol-toml": "^1.3.1"
+  }
+}
